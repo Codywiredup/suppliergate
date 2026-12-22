@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SupplierGate.Api/SupplierGate.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SupplierGate.Api.Tests/SupplierGate.Api.Tests.csproj" />
+  </Folder>
+</Solution>
