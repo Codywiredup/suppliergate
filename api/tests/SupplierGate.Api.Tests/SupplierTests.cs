@@ -80,7 +80,7 @@ public class SupplierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var supplierUrl = await CreateSupplier();
 
         var response = await _client.PostAsJsonAsync(
-            $"{supplierUrl}/assessments", new { controlsMet = new[] { "3.1.1", " 3.1.2 ", "3.1.1" } });
+            $"{supplierUrl}/assessments", new { controlsMet = new[] { "3.1.1", " 3.2.1 ", "3.1.1" } });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal(supplierUrl, response.Headers.Location?.ToString());
@@ -91,11 +91,11 @@ public class SupplierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(created.GetProperty("id").GetGuid(), assessment.GetProperty("id").GetGuid());
         Assert.Equal(supplier.GetProperty("id").GetGuid(), assessment.GetProperty("supplierId").GetGuid());
         Assert.Equal(
-            ["3.1.1", "3.1.2"],
+            ["3.1.1", "3.2.1"],
             assessment.GetProperty("controlsMet").EnumerateArray().Select(c => c.GetString()!));
-        Assert.Equal("Submitted", assessment.GetProperty("status").GetString());
-        Assert.Equal(JsonValueKind.Null, assessment.GetProperty("score").ValueKind);
-        Assert.Equal(JsonValueKind.Null, assessment.GetProperty("riskLevel").ValueKind);
+        Assert.Equal("Scored", assessment.GetProperty("status").GetString());
+        Assert.Equal(20, assessment.GetProperty("score").GetInt32());
+        Assert.Equal("High", assessment.GetProperty("riskLevel").GetString());
     }
 
     [Fact]
@@ -104,6 +104,25 @@ public class SupplierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await PostJson($"{await CreateSupplier()}/assessments", """{ "controlsMet": [] }""");
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var assessment = await ReadJson(response);
+        Assert.Equal(0, assessment.GetProperty("score").GetInt32());
+        Assert.Equal("High", assessment.GetProperty("riskLevel").GetString());
+    }
+
+    [Fact]
+    public async Task Post_assessment_with_unknown_controls_returns_400_listing_them()
+    {
+        var supplierUrl = await CreateSupplier();
+
+        var response = await PostJson(
+            $"{supplierUrl}/assessments", """{ "controlsMet": ["3.1.1", "9.9.9", "3.1.2", "9.9.9"] }""");
+
+        await AssertValidationError(response, "ControlsMet");
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Unknown control IDs: 9.9.9, 3.1.2.", body);
+
+        var supplier = await ReadJson(await _client.GetAsync(supplierUrl));
+        Assert.Equal(0, supplier.GetProperty("assessments").GetArrayLength());
     }
 
     [Theory]

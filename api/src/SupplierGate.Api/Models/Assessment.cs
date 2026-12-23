@@ -20,7 +20,8 @@ public class Assessment
 
 public enum AssessmentStatus
 {
-    Submitted
+    Submitted,
+    Scored
 }
 
 public enum RiskLevel
