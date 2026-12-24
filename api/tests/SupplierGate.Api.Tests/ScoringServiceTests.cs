@@ -13,7 +13,7 @@ public class ScoringServiceTests
     [InlineData(5, 50, RiskLevel.Medium)]
     [InlineData(7, 70, RiskLevel.Medium)]
     [InlineData(8, 80, RiskLevel.Low)]
-    [InlineData(10, 99, RiskLevel.Low)]
+    [InlineData(99, 100, RiskLevel.Low)]
     public void Scores_by_number_of_controls_met(int controlCount, int expectedScore, RiskLevel expectedRiskLevel)
     {
         var controlsMet = Controls.All.Take(controlCount).Select(c => c.Id).ToList();
