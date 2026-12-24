@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SupplierGate.Api.Data;
 using SupplierGate.Api.Models;
+using SupplierGate.Api.Scoring;
 
 namespace SupplierGate.Api.Endpoints;
 
@@ -48,19 +49,28 @@ public static class SupplierEndpoints
     }
 
     private static async Task<Results<Created<AssessmentResponse>, NotFound>> CreateAssessment(
-        Guid id, CreateAssessmentRequest request, AppDbContext db, CancellationToken cancellationToken)
+        Guid id,
+        CreateAssessmentRequest request,
+        AppDbContext db,
+        ScoringService scoring,
+        CancellationToken cancellationToken)
     {
         if (!await db.Suppliers.AnyAsync(s => s.Id == id, cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
+        List<string> controlsMet = [.. request.ControlsMet!.Select(c => c!.Trim()).Distinct()];
+        var (score, riskLevel) = scoring.Score(controlsMet);
+
         var assessment = new Assessment
         {
             Id = Guid.NewGuid(),
             SupplierId = id,
-            ControlsMet = [.. request.ControlsMet!.Select(c => c!.Trim()).Distinct()],
-            Status = AssessmentStatus.Submitted,
+            ControlsMet = controlsMet,
+            Score = score,
+            RiskLevel = riskLevel,
+            Status = AssessmentStatus.Scored,
             SubmittedAt = DateTime.UtcNow
         };
 

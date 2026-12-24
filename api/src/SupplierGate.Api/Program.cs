@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using SupplierGate.Api.Data;
 using SupplierGate.Api.Endpoints;
+using SupplierGate.Api.Scoring;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -9,6 +10,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddSingleton<ScoringService>();
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlite(
         services.GetRequiredService<IConfiguration>().GetConnectionString("Default")
@@ -25,6 +27,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+app.MapControlEndpoints();
 app.MapSupplierEndpoints();
 
 app.Run();
