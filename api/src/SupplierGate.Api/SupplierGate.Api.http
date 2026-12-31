@@ -1,6 +1,11 @@
 @SupplierGate.Api_HostAddress = http://localhost:5016
 
-GET {{SupplierGate.Api_HostAddress}}/weatherforecast/
+GET {{SupplierGate.Api_HostAddress}}/health
+Accept: application/json
+
+###
+
+GET {{SupplierGate.Api_HostAddress}}/controls
 Accept: application/json
 
 ###
